@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>作文批改报告 · 原文批注留痕</title>
+  <style>{{ css|safe }}</style>
+</head>
+<body class="landscape-page">
+  {% for p in annotated_pages %}
+  {% if not loop.first %}<div class="break-before"></div>{% endif %}
+  <div class="brandbar">
+    <div class="brand">
+      <div class="logo">文</div>
+      <div>
+        <h1>原文批注留痕</h1>
+        <p>{{ title }} · 按手写字格坐标精确定位</p>
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>{{ date }}</strong></div>
+      <div>红：错别字 / 病句 &nbsp;·&nbsp; 橙：表达 / 标点 / 逻辑 &nbsp;·&nbsp; 蓝：亮点</div>
+      <div>第 2 部分 · 原图旁批 · 第 {{ p.page_num }} / {{ page_count }} 页</div>
+    </div>
+  </div>
+
+  <div class="image-wrap">
+    <img src="data:image/png;base64,{{ p.image_b64 }}" alt="批注后的作文原图 第 {{ p.page_num }} 页" style="height: {{ p.img_height }}mm;">
+  </div>
+
+  {% if p.annotations %}
+  <div class="legend-grid">
+    {% for a in p.annotations %}
+    <div class="legend-row">
+      <span class="num-badge badge-{{ a.color_type }}">{{ a.num }}</span>
+      <div class="legend-text">
+        <b>{{ a.type_name }}{% if a.label and a.label != a.type_name %} · {{ a.label }}{% endif %}</b>
+        <span>{{ a.quote }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="legend-empty">本页无批注</div>
+  {% endif %}
+  {% endfor %}
+</body>
+</html>

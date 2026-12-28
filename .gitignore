@@ -1,0 +1,14 @@
+# 本地密钥与运行时产物
+.env
+GitHub_token.txt
+*.token
+data/
+outputs/
+_inspect/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+作文.jpg
+批改结果.pdf
+*.pdf

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>作文批改 · 智能批阅工作台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='white'%3E%E6%96%87%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='web.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">文</div>
+      <div class="brand-text">
+        <h1>作文智能批改</h1>
+        <p>手写识别 · 坐标定位留痕 · 高考标准评分</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill">OCR + 大模型</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ① 上传 -->
+    <section id="stage-upload" class="stage">
+      <div class="hero-card">
+        <div class="hero-copy">
+          <h2>拍照上传，几秒钟得到一份带批注的批改报告</h2>
+          <p>支持手写作文照片，自动识别文字并定位到字格坐标，生成评分、逐处批注与可下载的 PDF 报告。</p>
+        </div>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button">
+          <input id="file-input" type="file" accept=".jpg,.jpeg,.png,.bmp,.webp" multiple hidden>
+          <div class="dz-icon">⇧</div>
+          <div class="dz-title">点击选择作文图片，或将图片拖到此处</div>
+          <div class="dz-hint">支持多页作文：一次可多选图片，按顺序视为第 1~N 页（JPG / PNG / BMP / WEBP，单个 ≤ 30 MB）</div>
+          <div class="dz-actions">
+            <button id="btn-choose" class="btn primary" type="button">选择图片</button>
+            {% if sample_available %}
+            <button id="btn-sample" class="btn ghost" type="button">使用示例作文</button>
+            {% endif %}
+          </div>
+        </div>
+
+        <div id="pending-panel" class="pending-panel hidden">
+          <div class="pending-head">
+            <strong>待批改页面</strong>
+            <span id="pending-count" class="pending-hint">共 0 页</span>
+          </div>
+          <div id="pending-list" class="pending-list"></div>
+          <div class="pending-actions">
+            <button id="btn-start" class="btn primary" type="button">开始批改</button>
+            <button id="btn-clear" class="btn ghost" type="button">清空</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 进度 -->
+    <section id="stage-progress" class="stage hidden">
+      <div class="progress-card">
+        <div class="progress-head">
+          <div>
+            <h2>正在批改作文…</h2>
+            <p id="progress-message">任务已排队…</p>
+          </div>
+          <div class="progress-percent" id="progress-percent">0%</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <ol class="step-list" id="step-list">
+          <li data-step="ocr">识别手写文字与坐标</li>
+          <li data-step="transcribe">对照原图逐行校正</li>
+          <li data-step="grade">评分与批注生成</li>
+          <li data-step="locate">批注坐标定位</li>
+          <li data-step="annotate">生成原图留痕</li>
+          <li data-step="pdf">排版批改报告</li>
+        </ol>
+        <div class="progress-foot">
+          <span>批改通常需要 30~90 秒</span>
+          <button id="btn-cancel-progress" class="btn ghost small" type="button">返回上传</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 结果 -->
+    <section id="stage-result" class="stage hidden">
+      <div class="report-head">
+        <div class="report-title">
+          <h2 id="r-title">—</h2>
+          <div class="report-meta">
+            <span id="r-image-name">—</span>
+            <span class="dot-sep">·</span>
+            <span id="r-created">—</span>
+            <span class="dot-sep">·</span>
+            <span id="r-elapsed">—</span>
+          </div>
+        </div>
+        <div class="report-actions">
+          <a id="btn-download" class="btn primary" href="#" download="批改结果.pdf">下载批改结果 PDF</a>
+          <button id="btn-again" class="btn ghost" type="button">批改新作文</button>
+        </div>
+      </div>
+
+      <div id="r-notice" class="notice hidden"></div>
+
+      <div class="score-row">
+        <div class="score-card">
+          <div class="score-num" id="r-score">—</div>
+          <div class="score-sub">满分 <span id="r-score-max">60</span> 分</div>
+          <div class="score-grade" id="r-grade">—</div>
+        </div>
+        <div class="stats-card">
+          <div class="stat" id="stat-chars"><b>—</b><span>字数</span></div>
+          <div class="stat" id="stat-paragraphs"><b>—</b><span>段落</span></div>
+          <div class="stat" id="stat-annotations"><b>—</b><span>批注</span></div>
+          <div class="stat" id="stat-issues"><b>—</b><span>问题</span></div>
+          <div class="stat" id="stat-good"><b>—</b><span>亮点</span></div>
+          <div class="stat" id="stat-located"><b>—</b><span>已定位</span></div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="overview">评分总览</button>
+        <button class="tab" data-tab="annotated">原文批注留痕</button>
+        <button class="tab" data-tab="details">批注明细</button>
+      </div>
+
+      <!-- 评分总览 -->
+      <div class="tab-panel" id="panel-overview">
+        <div class="card">
+          <h3>整体点评</h3>
+          <p id="r-comment" class="comment"></p>
+        </div>
+        <div class="card">
+          <h3>分项评分</h3>
+          <div id="r-dimensions" class="dims"></div>
+        </div>
+        <div class="grid3">
+          <div class="card">
+            <h3 class="green">亮点与优势</h3>
+            <ul id="r-strengths"></ul>
+          </div>
+          <div class="card">
+            <h3 class="amber">待改进之处</h3>
+            <ul id="r-improvements"></ul>
+          </div>
+          <div class="card">
+            <h3 class="blue">下一步修改建议</h3>
+            <ul id="r-next"></ul>
+          </div>
+        </div>
+        <div class="card" id="card-revised">
+          <h3>升格示范</h3>
+          <p id="r-revised" class="revised"></p>
+        </div>
+      </div>
+
+      <!-- 原图批注留痕 -->
+      <div class="tab-panel hidden" id="panel-annotated">
+        <div class="annotated-layout">
+          <div class="card image-card">
+            <div class="image-toolbar">
+              <div class="legend">
+                <span><i class="sw red"></i>错别字 / 病句</span>
+                <span><i class="sw amber"></i>表达 / 标点 / 逻辑</span>
+                <span><i class="sw blue"></i>好词好句 / 亮点</span>
+              </div>
+              <button id="btn-toggle-original" class="btn ghost small" type="button">查看原图</button>
+            </div>
+            <div class="page-stack" id="r-pages"></div>
+          </div>
+          <aside class="card legend-panel">
+            <h3>批注定位</h3>
+            <div id="r-legend" class="legend-list"></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- 批注明细 -->
+      <div class="tab-panel hidden" id="panel-details">
+        <div class="card">
+          <h3>逐处批注</h3>
+          <div id="r-annotations" class="anno-list"></div>
+        </div>
+        <div class="card">
+          <h3>校正后原文</h3>
+          <div id="r-paragraphs" class="essay"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage-error" class="stage hidden">
+      <div class="error-card">
+        <h2>批改失败</h2>
+        <p id="error-message">—</p>
+        <button id="btn-retry" class="btn primary" type="button">重新上传</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <span>AI 辅助批改，结果仅供教学参考，请结合原文复核。</span>
+  </footer>
+
+  <script src="{{ url_for('static', filename='web.js') }}"></script>
+</body>
+</html>

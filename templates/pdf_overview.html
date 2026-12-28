@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>作文批改报告 · 总览</title>
+  <style>{{ css|safe }}</style>
+</head>
+<body>
+  <div class="brandbar">
+    <div class="brand">
+      <div class="logo">文</div>
+      <div>
+        <h1>作文批改报告</h1>
+        <p>{{ title }} · 评分与整体点评</p>
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>{{ date }}</strong></div>
+      <div>{{ image_name }}{% if page_count > 1 %} · 共 {{ page_count }} 页{% endif %}</div>
+      <div>第 1 部分 · 总览</div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="score-box">
+      <div class="score-value">{{ score.total }}</div>
+      <div class="score-max">/ {{ score.max }}</div>
+      <div class="grade-pill">等级 {{ score.grade }}<span>综合评分</span></div>
+    </div>
+    <div>
+      <div class="stats-row">
+        <span class="stat-chip">字数<b>{{ stats.chars }}</b></span>
+        <span class="stat-chip">段落<b>{{ stats.paragraphs }}</b></span>
+        <span class="stat-chip">批注<b>{{ stats.annotations }}</b></span>
+        <span class="stat-chip">亮点<b>{{ stats.good }}</b></span>
+        <span class="stat-chip">问题<b>{{ stats.issues }}</b></span>
+      </div>
+      <div class="dims">
+        {% for d in score.dimensions %}
+        <div class="dim-row">
+          <div class="dim-head">
+            <span>{{ d.name }}</span>
+            <b>{{ d.score }} / {{ d.max }}</b>
+          </div>
+          <div class="bar"><i style="width: {{ (100 * d.score / d.max)|round(1) }}%"></i></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">整体点评</div>
+  <div class="comment-card">{{ overall_comment }}</div>
+
+  <div class="cards3">
+    <div class="info-card">
+      <h3><span class="dot green"></span>亮点与优势</h3>
+      <ul>
+        {% for s in strengths %}<li>{{ s }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3><span class="dot amber"></span>待改进之处</h3>
+      <ul>
+        {% for s in improvements %}<li>{{ s }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3><span class="dot blue"></span>下一步修改建议</h3>
+      <ul>
+        {% for s in next_steps %}<li>{{ s }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="legend-line">
+    <strong>标注说明</strong>
+    <span class="legend-item"><i class="legend-swatch swatch-red"></i>红：错别字 / 病句</span>
+    <span class="legend-item"><i class="legend-swatch swatch-amber"></i>橙：表达 / 标点 / 逻辑</span>
+    <span class="legend-item"><i class="legend-swatch swatch-blue"></i>蓝：好词好句 / 亮点</span>
+  </div>
+
+  {% if llm_notice %}<div class="notice">{{ llm_notice }}</div>{% endif %}
+  {% if score.total and score.max %}
+  <div class="legend-line" style="margin-top: 6mm; color: #94a3b8;">
+    <span>评分采用高考作文 60 分制：内容立意 20 + 结构章法 15 + 语言表达 20 + 书写规范 5。</span>
+  </div>
+  {% endif %}
+
+</body>
+</html>

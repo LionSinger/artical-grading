@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>作文批改报告 · 批注明细</title>
+  <style>{{ css|safe }}</style>
+</head>
+<body>
+  <div class="brandbar">
+    <div class="brand">
+      <div class="logo">文</div>
+      <div>
+        <h1>批注明细与修改建议</h1>
+        <p>{{ title }} · 逐处旁批与升格示范</p>
+      </div>
+    </div>
+    <div class="meta">
+      <div><strong>{{ date }}</strong></div>
+      <div>{{ image_name }}</div>
+      <div>第 3 部分 · 明细</div>
+    </div>
+  </div>
+
+  <div class="section-title">逐处批注 <span class="count">共 {{ annotations|length }} 处</span></div>
+
+  {% for a in annotations %}
+  <div class="ann-card type-{{ a.color_type }}">
+    <div class="ann-head">
+      <div class="ann-title">
+        <span class="num-badge badge-{{ a.color_type }}">{{ a.num }}</span>
+        <span>{{ a.label }}</span>
+      </div>
+      <div class="ann-tag">{{ a.type_name }}{% if a.type != 'good' and not a.located %} · 未定位{% endif %}</div>
+    </div>
+    <div class="ann-line"><span class="lbl">原文：</span><span class="ann-quote">{{ a.quote }}</span></div>
+    {% if a.suggestion %}
+    <div class="ann-line">
+      <span class="lbl">{% if a.type == 'good' %}亮点赏析：{% else %}建议：{% endif %}</span>
+      <span class="ann-suggest">{{ a.suggestion }}</span>
+    </div>
+    {% endif %}
+    {% if a.reason %}
+    <div class="ann-line ann-reason"><span class="lbl">说明：</span>{{ a.reason }}</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="break-before"></div>
+  <div class="section-title">原文对照 <span class="count">内联编号与上方批注一一对应</span></div>
+  <div class="essay-card">
+    <div class="essay-title">{{ title }}</div>
+    {% for p in marked_paragraphs %}
+    <p>{{ p|safe }}</p>
+    {% endfor %}
+  </div>
+
+  {% if revised_excerpt %}
+  <div class="section-title">升格示范</div>
+  <div class="excerpt-card">{{ revised_excerpt }}</div>
+  {% endif %}
+
+</body>
+</html>
